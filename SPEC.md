@@ -1,6 +1,6 @@
 # Emergency Assistance Funding MCP Server: Specification
 
-Version 1.4, 2026-12-29. Written before implementation. If the code and this document disagree, one of them is a bug: fix it and log the change in section 12.
+Version 1.5, 2026-12-29. Written before implementation. If the code and this document disagree, one of them is a bug: fix it and log the change in section 12.
 
 ## 1. Purpose and scope
 
@@ -356,7 +356,7 @@ Each test starts from a fresh seed and ends by checking the invariant in 3.2 for
 | T23 | A test-only trigger makes the `payments` insert fail during `record_payment` | `INTERNAL_ERROR` with a generic message; request still Approved, balances unchanged; cause on stderr only |
 | T24 | Search participants for `%`; page through 3 requests with the same `created_at`, limit 2 | No participants; each request appears exactly once, `total` 3 |
 
-**Proving T08 is meaningful:** in a scratch copy, read the balance before `BEGIN IMMEDIATE`, update without the `available >= amount` condition, and remove the `funds` total `CHECK`. This is wrong only when two approvals overlap, so T05 must still pass and T08 must fail with 800.00 committed. Report the result.
+**Proving T08 is meaningful:** in a scratch copy, read the balance before `BEGIN IMMEDIATE`, update without the `available >= amount` condition, remove the `funds` total `CHECK`, and report a negative balance as 0.00. Without that last change, formatting the reply refuses the negative balance and rolls the overspend back. The copy is wrong only when two approvals overlap, so T05 must still pass and T08 must fail with 800.00 committed. Report the result.
 
 ## 10. Implementation plan
 
@@ -413,3 +413,4 @@ Reference: [MCP authorization, 2026-07-28](https://modelcontextprotocol.io/speci
 | 1.2 | A database that cannot be opened also exits with code 3; T13 extended | The P1 review found that a corrupt file gave a raw SQLite error |
 | 1.3 | How purpose length is counted | P3 had to choose, and the spec did not say |
 | 1.4 | Startup suggests `db:reset` only when the file is missing; T13 extended | The P4 review followed the old advice with a wrong path, and the reset deleted that file |
+| 1.5 | The weakened copy for T08 also reports a negative balance as 0.00 | P5 found that reply formatting is a third barrier, which hid the overspend |
