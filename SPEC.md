@@ -1,6 +1,6 @@
 # Emergency Assistance Funding MCP Server: Specification
 
-Version 1.3, 2026-12-29. Written before implementation. If the code and this document disagree, one of them is a bug: fix it and log the change in section 12.
+Version 1.4, 2026-12-29. Written before implementation. If the code and this document disagree, one of them is a bug: fix it and log the change in section 12.
 
 ## 1. Purpose and scope
 
@@ -298,7 +298,7 @@ Whoever launches the process is trusted. That suits local fixtures, not producti
 |---|---|
 | Database path | `ASSISTANCE_DB_PATH`, default `./data/assistance.db` |
 | `npm run db:reset` | Deletes the database file and its `-wal` and `-shm` files, recreates the schema and loads the seed. Prints a warning. Stop running servers first. |
-| `npm start` | Starts the server. Never creates or seeds data. If the database is missing, has no schema or cannot be opened, it exits with code 3 and says to run `npm run db:reset`. |
+| `npm start` | Starts the server. Never creates or seeds data. If the database is missing, has no schema or cannot be opened, it exits with code 3. It suggests `npm run db:reset` only when the file is missing. Otherwise it says to check the path, because a reset would delete whatever is there. |
 | `npm test` | Runs all automated tests on temporary databases. |
 | `npm run typecheck` | Type-checks without running anything. |
 | `npm run demo` | Runs the T19 workflow through a real MCP client on its own temporary database. |
@@ -343,7 +343,7 @@ Each test starts from a fresh seed and ends by checking the invariant in 3.2 for
 | T10 | Repeat it with the same key and a different amount | `CONFLICT`; one row |
 | T11 | Amounts `"-5"`, `"1.001"`, `"1e3"`, `"1,000"`, `""`, `"10000000"` and the number `300` | SDK input error; no row |
 | T12 | Amounts `"0"` and `"0.00"`; then `"9999999.99"`; then `"0.29"` and `"4.35"` both approved | First two: `VALIDATION_ERROR`. Third: Pending with that exact amount. Last two: committed exactly 4.64 |
-| T13 | Start with no staff ID, then with `nobody`, then with a valid ID but no database, then with a file that is not a database | Exit codes 2, 2, 3 and 3; nothing on stdout; no database created or changed |
+| T13 | Start with no staff ID, then with `nobody`, then with a valid ID but no database, then with a file that is not a database | Exit codes 2, 2, 3 and 3; nothing on stdout; no database created or changed; only the missing database suggests `db:reset` |
 | T14 | Send `staff_id`, `role` or `nonprofit_id` as an extra argument | SDK input error; nothing written |
 | T15 | Every write tool called by every role that lacks permission | `FORBIDDEN` each time |
 | T16 | `hr_manager` reads, approves and rejects a Community Bridge request, and asks for the summary of `fund_cb_general`; `hr_finance` pays the request | `NOT_FOUND`, identical to a made-up ID |
@@ -412,3 +412,4 @@ Reference: [MCP authorization, 2026-07-28](https://modelcontextprotocol.io/speci
 | 1.1 | Prose shortened without changing behavior | The brief limits written documentation to about three pages |
 | 1.2 | A database that cannot be opened also exits with code 3; T13 extended | The P1 review found that a corrupt file gave a raw SQLite error |
 | 1.3 | How purpose length is counted | P3 had to choose, and the spec did not say |
+| 1.4 | Startup suggests `db:reset` only when the file is missing; T13 extended | The P4 review followed the old advice with a wrong path, and the reset deleted that file |

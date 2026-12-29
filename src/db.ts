@@ -7,12 +7,19 @@ export const TABLES = ["nonprofits", "staff", "participants", "funds", "requests
 
 const BUSY_TIMEOUT_MS = 5000;
 
-/** The database file is missing or has no schema. The server turns this into exit code 3. */
+/** The database is missing, has no schema or cannot be opened. The server turns this into exit code 3. */
 export class DatabaseNotReadyError extends Error {
-  constructor(reason: string) {
-    super(`${reason} Run "npm run db:reset" to create the database.`);
+  constructor(message: string) {
+    super(message);
     this.name = "DatabaseNotReadyError";
   }
+}
+
+/** For a path that exists. Never suggests a reset, which would delete whatever is there. */
+function unusableDatabase(problem: string): DatabaseNotReadyError {
+  return new DatabaseNotReadyError(
+    `${problem} Check that ASSISTANCE_DB_PATH is correct and that no other program is using the file.`,
+  );
 }
 
 export function databasePath(): string {
@@ -30,20 +37,24 @@ export function configureConnection(db: Db): void {
 /** Opens an existing, initialized database. Never creates a file or a schema. */
 export function openDatabase(path: string): Db {
   if (!existsSync(path)) {
-    throw new DatabaseNotReadyError(`Database not found at ${path}.`);
+    throw new DatabaseNotReadyError(`Database not found at ${path}. Run "npm run db:reset" to create it.`);
   }
-  const db = new Database(path, { fileMustExist: true });
+  let db: Db | undefined;
   try {
+    db = new Database(path, { fileMustExist: true });
     // Checked before configuring, because switching to WAL writes to the file.
     const found = new Set(db.prepare("SELECT name FROM sqlite_schema WHERE type = 'table'").pluck().all());
     const missing = TABLES.filter((table) => !found.has(table));
     if (missing.length > 0) {
-      throw new DatabaseNotReadyError(`Database at ${path} is missing tables: ${missing.join(", ")}.`);
+      throw unusableDatabase(`Database at ${path} is missing tables: ${missing.join(", ")}.`);
     }
     configureConnection(db);
     return db;
   } catch (error) {
-    db.close();
+    db?.close();
+    if (error instanceof Database.SqliteError) {
+      throw unusableDatabase(`Database at ${path} cannot be opened: ${error.message}.`);
+    }
     throw error;
   }
 }
