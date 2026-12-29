@@ -1,6 +1,6 @@
 # Emergency Assistance Funding MCP Server: Specification
 
-Version 1.2, 2026-12-29. Written before implementation. If the code and this document disagree, one of them is a bug: fix it and log the change in section 12.
+Version 1.3, 2026-12-29. Written before implementation. If the code and this document disagree, one of them is a bug: fix it and log the change in section 12.
 
 ## 1. Purpose and scope
 
@@ -88,7 +88,7 @@ flowchart TD
 ### 3.4 Validation
 
 - **Amount input** is a string matching `^(0|[1-9]\d{0,6})(\.\d{1,2})?$`, such as `"300"`, `"300.5"` or `"300.00"`. Zero matches the pattern but returns `VALIDATION_ERROR`.
-- **Purpose** is trimmed, then must be 1 to 500 characters, or it returns `VALIDATION_ERROR`.
+- **Purpose** is trimmed, then must be 1 to 500 characters, or it returns `VALIDATION_ERROR`. Length is JavaScript string length, so most emoji count as two or more.
 - **Name search** treats `%` and `_` as ordinary characters and ignores case for ASCII letters only.
 - **Unknown fields** are refused on every tool, including `staff_id`, `role` and `nonprofit_id`.
 
@@ -411,3 +411,4 @@ Reference: [MCP authorization, 2026-07-28](https://modelcontextprotocol.io/speci
 | 1.1 | Paging, name search, commands, reset files and D6 to D8 defined; Node 22 changed to 24 | These were left open; Node 24 is the installed version |
 | 1.1 | Prose shortened without changing behavior | The brief limits written documentation to about three pages |
 | 1.2 | A database that cannot be opened also exits with code 3; T13 extended | The P1 review found that a corrupt file gave a raw SQLite error |
+| 1.3 | How purpose length is counted | P3 had to choose, and the spec did not say |
